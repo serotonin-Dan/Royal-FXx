@@ -1,0 +1,6 @@
+{
+  "name": "Royal FX",
+  "description": "Premium multi-asset financial trading platform for Forex, Crypto, Stocks, and Investments with portfolio management and administrative controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
