@@ -56,46 +56,85 @@ class RoyalFxRepository(private val dao: RoyalFxDao) {
             passwordHash = password.trim(),
             role = "USER",
             accountStatus = "Active",
-            isDemoAccount = true,
+            isDemoAccount = false,
             currency = "USD"
         )
         dao.insertUser(newUser)
 
-        // Give introductory trading capital of $5,000 for realistic terminal demonstration
-        val initialCapital = 5000.0
-        val wallet = WalletEntity(
+        // Real Live Trading Account starts at $0.00 - No free gift on live account
+        val liveWallet = WalletEntity(
             userId = userId,
-            balance = initialCapital,
-            availableBalance = initialCapital,
+            balance = 0.0,
+            availableBalance = 0.0,
             lockedBalance = 0.0,
             tradingBalance = 0.0,
             currency = "USD"
         )
-        dao.insertOrUpdateWallet(wallet)
+        dao.insertOrUpdateWallet(liveWallet)
 
-        dao.insertTransaction(
-            TransactionEntity(
-                id = "TX-REG-" + UUID.randomUUID().toString().take(6).uppercase(),
-                userId = userId,
-                type = "Adjustment",
-                amount = initialCapital,
-                status = "Completed",
-                description = "Welcome Bonus Demo Trading Margin Allocation",
-                referenceId = "REG-WELCOME"
-            )
+        // Separate Demo Trading Account with $10,000 virtual paper funds for practice
+        val demoWallet = WalletEntity(
+            userId = "${userId}_demo",
+            balance = 10000.0,
+            availableBalance = 10000.0,
+            lockedBalance = 0.0,
+            tradingBalance = 0.0,
+            currency = "USD"
         )
+        dao.insertOrUpdateWallet(demoWallet)
 
         dao.insertNotification(
             NotificationEntity(
                 id = "NOTIF-" + UUID.randomUUID().toString().take(6).uppercase(),
                 userId = userId,
-                title = "Account Verified & Funded",
-                message = "Welcome to Royal FX! We have credited $5,000 demo capital to test Forex, Crypto, Stocks, and Savings.",
+                title = "Live Account Activated ($0.00)",
+                message = "Welcome to Royal FX! Your live account is now active with an opening balance of $0.00. Fund your account to start live trading, or switch to Demo mode to practice with $10,000 virtual funds.",
                 type = "SYSTEM"
             )
         )
 
         return Result.success(newUser)
+    }
+
+    suspend fun resetDemoWallet(userId: String, targetAmount: Double = 10000.0) {
+        val demoId = if (userId.endsWith("_demo")) userId else "${userId}_demo"
+        val existing = dao.getWallet(demoId)
+        val updated = (existing ?: WalletEntity(userId = demoId)).copy(
+            balance = targetAmount,
+            availableBalance = targetAmount,
+            lockedBalance = 0.0,
+            tradingBalance = 0.0,
+            currency = "USD"
+        )
+        dao.insertOrUpdateWallet(updated)
+        dao.insertTransaction(
+            TransactionEntity(
+                id = "TX-DEMO-" + UUID.randomUUID().toString().take(6).uppercase(),
+                userId = demoId,
+                type = "Adjustment",
+                amount = targetAmount,
+                status = "Completed",
+                description = "Demo Virtual Balance Refill ($%,.2f USD)".format(targetAmount),
+                referenceId = "DEMO-RESET"
+            )
+        )
+    }
+
+    suspend fun ensureDemoWalletExists(userId: String) {
+        val demoId = if (userId.endsWith("_demo")) userId else "${userId}_demo"
+        val existing = dao.getWallet(demoId)
+        if (existing == null) {
+            dao.insertOrUpdateWallet(
+                WalletEntity(
+                    userId = demoId,
+                    balance = 10000.0,
+                    availableBalance = 10000.0,
+                    lockedBalance = 0.0,
+                    tradingBalance = 0.0,
+                    currency = "USD"
+                )
+            )
+        }
     }
 
     suspend fun resetPassword(email: String, newPass: String): Result<Boolean> {

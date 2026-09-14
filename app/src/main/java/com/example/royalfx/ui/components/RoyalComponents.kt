@@ -77,9 +77,9 @@ import com.example.ui.theme.TextTertiary
 fun RoyalTopAppBar(
     title: String,
     unreadNotificationsCount: Int = 0,
-    isAdmin: Boolean = false,
+    isDemoMode: Boolean = false,
+    onToggleDemoMode: (() -> Unit)? = null,
     onNotificationsClick: () -> Unit = {},
-    onAdminToggleClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -139,8 +139,8 @@ fun RoyalTopAppBar(
                         )
                     }
                     Text(
-                        text = if (isAdmin) "ADMIN PORTAL" else "FINANCIAL PLATFORM",
-                        color = if (isAdmin) RoyalCyan else TextSecondary,
+                        text = "FINANCIAL PLATFORM",
+                        color = TextSecondary,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.5.sp
@@ -153,36 +153,39 @@ fun RoyalTopAppBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Admin Toggle Quick Access Badge
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (isAdmin) RoyalCyan.copy(alpha = 0.2f) else RoyalGold.copy(alpha = 0.15f))
-                        .border(
-                            1.dp,
-                            if (isAdmin) RoyalCyan.copy(alpha = 0.5f) else RoyalGold.copy(alpha = 0.3f),
-                            RoundedCornerShape(20.dp)
-                        )
-                        .clickable { onAdminToggleClick() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                        .testTag("admin_toggle_button")
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                // Live / Demo Account Switcher
+                if (onToggleDemoMode != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (isDemoMode) RoyalGold.copy(alpha = 0.15f) else RoyalProfitGreen.copy(alpha = 0.15f))
+                            .border(
+                                1.dp,
+                                if (isDemoMode) RoyalGold.copy(alpha = 0.5f) else RoyalProfitGreen.copy(alpha = 0.5f),
+                                RoundedCornerShape(20.dp)
+                            )
+                            .clickable { onToggleDemoMode() }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .testTag("account_mode_toggle")
                     ) {
-                        Icon(
-                            imageVector = if (isAdmin) Icons.Default.Person else Icons.Default.AdminPanelSettings,
-                            contentDescription = "Switch View",
-                            tint = if (isAdmin) RoyalCyan else RoyalGold,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = if (isAdmin) "User App" else "Admin",
-                            color = if (isAdmin) RoyalCyan else RoyalGold,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isDemoMode) RoyalGold else RoyalProfitGreen)
+                            )
+                            Text(
+                                text = if (isDemoMode) "DEMO" else "LIVE",
+                                color = if (isDemoMode) RoyalGold else RoyalProfitGreen,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.5.sp
+                            )
+                        }
                     }
                 }
 

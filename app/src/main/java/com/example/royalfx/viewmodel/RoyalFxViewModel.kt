@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -25,6 +26,10 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
     // Current Session
     private val _currentUser = MutableStateFlow<UserEntity?>(null)
     val currentUser: StateFlow<UserEntity?> = _currentUser.asStateFlow()
+
+    // Demo Mode vs Live Account (Default: Live Account with $0.00 balance on registration)
+    private val _isDemoMode = MutableStateFlow(false)
+    val isDemoMode: StateFlow<Boolean> = _isDemoMode.asStateFlow()
 
     // Navigation and UI state
     private val _currentRoute = MutableStateFlow("landing")
@@ -45,9 +50,19 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
             // By default log into the realistic demo account so the user can explore immediately
             val demoUser = repository.getUser("user_demo_01")
             _currentUser.value = demoUser
+            _isDemoMode.value = demoUser?.isDemoAccount == true
 
             // Start live market price ticker loop
             startMarketPriceTicker()
+        }
+    }
+
+    private fun effectiveUserId(user: UserEntity?, isDemo: Boolean): String? {
+        if (user == null) return null
+        return if (isDemo) {
+            if (user.id.endsWith("_demo")) user.id else "${user.id}_demo"
+        } else {
+            if (user.id.endsWith("_demo")) user.id.removeSuffix("_demo") else user.id
         }
     }
 
@@ -64,17 +79,23 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // --- User-specific Flows ---
-    val userWallet: StateFlow<WalletEntity?> = _currentUser.flatMapLatest { user ->
-        if (user != null) repository.getWalletFlow(user.id) else flowOf(null)
+    // --- User-specific Flows (dynamically resolves to Live or Demo Wallet) ---
+    val userWallet: StateFlow<WalletEntity?> = combine(_currentUser, _isDemoMode) { user, isDemo ->
+        effectiveUserId(user, isDemo)
+    }.flatMapLatest { effectiveId ->
+        if (effectiveId != null) repository.getWalletFlow(effectiveId) else flowOf(null)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    val openPositions: StateFlow<List<TradePositionEntity>> = _currentUser.flatMapLatest { user ->
-        if (user != null) repository.getOpenPositionsFlow(user.id) else flowOf(emptyList())
+    val openPositions: StateFlow<List<TradePositionEntity>> = combine(_currentUser, _isDemoMode) { user, isDemo ->
+        effectiveUserId(user, isDemo)
+    }.flatMapLatest { effectiveId ->
+        if (effectiveId != null) repository.getOpenPositionsFlow(effectiveId) else flowOf(emptyList())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val closedTrades: StateFlow<List<TradePositionEntity>> = _currentUser.flatMapLatest { user ->
-        if (user != null) repository.getClosedTradesFlow(user.id) else flowOf(emptyList())
+    val closedTrades: StateFlow<List<TradePositionEntity>> = combine(_currentUser, _isDemoMode) { user, isDemo ->
+        effectiveUserId(user, isDemo)
+    }.flatMapLatest { effectiveId ->
+        if (effectiveId != null) repository.getClosedTradesFlow(effectiveId) else flowOf(emptyList())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val userDeposits: StateFlow<List<DepositRequestEntity>> = _currentUser.flatMapLatest { user ->
@@ -89,8 +110,10 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
         if (user != null) repository.getUserInvestmentsFlow(user.id) else flowOf(emptyList())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val userTransactions: StateFlow<List<TransactionEntity>> = _currentUser.flatMapLatest { user ->
-        if (user != null) repository.getUserTransactionsFlow(user.id) else flowOf(emptyList())
+    val userTransactions: StateFlow<List<TransactionEntity>> = combine(_currentUser, _isDemoMode) { user, isDemo ->
+        effectiveUserId(user, isDemo)
+    }.flatMapLatest { effectiveId ->
+        if (effectiveId != null) repository.getUserTransactionsFlow(effectiveId) else flowOf(emptyList())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val userNotifications: StateFlow<List<NotificationEntity>> = _currentUser.flatMapLatest { user ->
@@ -154,13 +177,26 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
         _currentRoute.value = route
     }
 
-    fun toggleAdminMode() {
-        val next = !_isAdminMode.value
-        _isAdminMode.value = next
-        if (next) {
-            _currentRoute.value = "admin_dashboard"
-        } else {
-            _currentRoute.value = if (_currentUser.value != null) "dashboard" else "landing"
+    fun toggleDemoLiveMode() {
+        val next = !_isDemoMode.value
+        _isDemoMode.value = next
+        val label = if (next) "Switched to Demo Practice Account ($10,000 Virtual Funds)" else "Switched to Live Account (Real Capital)"
+        showMessage(label)
+    }
+
+    fun setDemoMode(enable: Boolean) {
+        _isDemoMode.value = enable
+        val label = if (enable) "Switched to Demo Practice Account ($10,000 Virtual Funds)" else "Switched to Live Account (Real Capital)"
+        showMessage(label)
+    }
+
+    fun resetDemoFunds() {
+        val user = _currentUser.value ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.resetDemoWallet(user.id, 10000.0)
+            launch(Dispatchers.Main) {
+                showMessage("Demo balance reset to $10,000.00 virtual USD")
+            }
         }
     }
 
@@ -178,14 +214,9 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
             val result = repository.login(email, pass)
             result.onSuccess { user ->
                 _currentUser.value = user
+                _isDemoMode.value = user.isDemoAccount
                 launch(Dispatchers.Main) {
-                    if (user.role == "ADMIN") {
-                        _isAdminMode.value = true
-                        _currentRoute.value = "admin_dashboard"
-                    } else {
-                        _isAdminMode.value = false
-                        _currentRoute.value = "dashboard"
-                    }
+                    _currentRoute.value = "dashboard"
                     onSuccess()
                 }
             }.onFailure { err ->
@@ -208,6 +239,7 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
             val result = repository.register(fullName, email, phone, pass)
             result.onSuccess { user ->
                 _currentUser.value = user
+                _isDemoMode.value = false // Live account with $0.00 initial balance
                 launch(Dispatchers.Main) {
                     _currentRoute.value = "dashboard"
                     onSuccess()
@@ -223,6 +255,7 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
     fun logout() {
         _currentUser.value = null
         _isAdminMode.value = false
+        _isDemoMode.value = false
         _currentRoute.value = "landing"
     }
 
@@ -247,13 +280,22 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
         onError: (String) -> Unit
     ) {
         val user = _currentUser.value ?: return onError("Please sign in first")
+        val effectiveId = effectiveUserId(user, _isDemoMode.value) ?: return onError("Session error")
         viewModelScope.launch(Dispatchers.IO) {
-            val res = repository.placeTrade(user.id, symbol, type, lotSize, leverage, stopLoss, takeProfit)
+            val res = repository.placeTrade(effectiveId, symbol, type, lotSize, leverage, stopLoss, takeProfit)
             launch(Dispatchers.Main) {
                 res.onSuccess {
-                    showMessage("Order executed: $type $symbol ($lotSize lots)")
+                    val modeTag = if (_isDemoMode.value) "[DEMO] " else "[LIVE] "
+                    showMessage(modeTag + "Order executed: $type $symbol ($lotSize lots)")
                     onSuccess()
-                }.onFailure { onError(it.message ?: "Trade failed") }
+                }.onFailure { err ->
+                    val msg = err.message ?: "Trade failed"
+                    if (!_isDemoMode.value && msg.contains("Insufficient margin", ignoreCase = true)) {
+                        onError("Live wallet has insufficient margin ($0.00). Make a deposit to fund your wallet, or switch to Demo mode to trade with $10,000 virtual funds.")
+                    } else {
+                        onError(msg)
+                    }
+                }
             }
         }
     }

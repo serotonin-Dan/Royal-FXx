@@ -102,7 +102,7 @@ fun AdminDashboardScreen(
     assets: List<AssetEntity>,
     savingsPlans: List<SavingsPlanEntity>,
     auditLogs: List<AdminAuditLogEntity>,
-    onReturnToUserApp: () -> Unit
+    onLogout: () -> Unit = {}
 ) {
     var selectedSectionIndex by remember { mutableIntStateOf(0) }
     val sections = listOf("Deposits (${pendingDeposits.size})", "Withdrawals (${pendingWithdrawals.size})", "Users (${users.size})", "Markets (${assets.size})", "Savings", "Audit Logs")
@@ -157,13 +157,14 @@ fun AdminDashboardScreen(
                 }
 
                 Button(
-                    onClick = onReturnToUserApp,
-                    colors = ButtonDefaults.buttonColors(containerColor = RoyalGold),
+                    onClick = onLogout,
+                    colors = ButtonDefaults.buttonColors(containerColor = RoyalLossRed.copy(alpha = 0.2f)),
+                    border = BorderStroke(1.dp, RoyalLossRed.copy(alpha = 0.6f)),
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier.testTag("return_to_user_app_btn")
+                    modifier = Modifier.testTag("admin_logout_btn")
                 ) {
-                    Text("Switch to User App", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Lock & Sign Out", color = RoyalLossRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

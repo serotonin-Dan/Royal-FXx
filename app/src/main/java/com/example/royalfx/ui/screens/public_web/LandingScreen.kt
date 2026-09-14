@@ -86,8 +86,7 @@ fun LandingScreen(
     onExploreMarkets: () -> Unit,
     onLoginClick: () -> Unit,
     onRegisterClick: () -> Unit,
-    onLaunchDemo: () -> Unit,
-    onAdminClick: () -> Unit
+    onLaunchDemo: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier
@@ -476,14 +475,6 @@ fun LandingScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Admin Switch",
-                        color = RoyalCyan,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { onAdminClick() }
-                    )
-                    Text(text = "•", color = TextTertiary)
-                    Text(
                         text = "Sign In",
                         color = RoyalGold,
                         fontSize = 12.sp,
@@ -497,6 +488,14 @@ fun LandingScreen(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { onRegisterClick() }
+                    )
+                    Text(text = "•", color = TextTertiary)
+                    Text(
+                        text = "Explore Markets",
+                        color = RoyalCyan,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { onExploreMarkets() }
                     )
                 }
             }

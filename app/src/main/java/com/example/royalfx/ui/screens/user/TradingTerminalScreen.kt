@@ -92,7 +92,9 @@ fun TradingTerminalScreen(
     openPositions: List<TradePositionEntity>,
     closedTrades: List<TradePositionEntity>,
     watchlist: List<WatchlistEntity>,
-    initialSymbol: String? = null
+    initialSymbol: String? = null,
+    isDemoMode: Boolean = false,
+    onToggleDemoMode: () -> Unit = {}
 ) {
     var selectedSymbol by remember { mutableStateOf(initialSymbol ?: "EUR/USD") }
     val currentAsset = assets.find { it.symbol == selectedSymbol } ?: assets.firstOrNull()
@@ -252,13 +254,34 @@ fun TradingTerminalScreen(
                         .fillMaxWidth()
                         .padding(16.dp)
                 ) {
-                    Text(
-                        text = "INSTANT EXECUTION",
-                        color = RoyalGold,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "INSTANT EXECUTION",
+                            color = RoyalGold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (isDemoMode) RoyalGold.copy(alpha = 0.15f) else RoyalProfitGreen.copy(alpha = 0.15f))
+                                .border(1.dp, if (isDemoMode) RoyalGold.copy(alpha = 0.4f) else RoyalProfitGreen.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                                .clickable { onToggleDemoMode() }
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = if (isDemoMode) "DEMO ORDER (Virtual)" else "LIVE ORDER (Real Funds)",
+                                color = if (isDemoMode) RoyalGold else RoyalProfitGreen,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -460,6 +483,36 @@ fun TradingTerminalScreen(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
+                    }
+
+                    if (!hasSufficientMargin && !isDemoMode) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(RoyalGold.copy(alpha = 0.1f))
+                                .border(1.dp, RoyalGold.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                                .padding(8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Live account has $0.00. Switch to Demo for $10k practice funds.",
+                                color = TextSecondary,
+                                fontSize = 11.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Button(
+                                onClick = { onToggleDemoMode() },
+                                colors = ButtonDefaults.buttonColors(containerColor = RoyalGold),
+                                shape = RoundedCornerShape(6.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text("Try Demo", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }

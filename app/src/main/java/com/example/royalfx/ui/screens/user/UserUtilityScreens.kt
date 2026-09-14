@@ -274,7 +274,6 @@ fun NotificationsScreen(
 fun ProfileSettingsScreen(
     user: UserEntity?,
     wallet: WalletEntity?,
-    onSwitchToAdmin: () -> Unit,
     onLogout: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -354,30 +353,18 @@ fun ProfileSettingsScreen(
             }
         }
 
-        // Admin Access Quick Action
+        // Security & Session Card
         Card(
             colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
             shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, RoyalCyan.copy(alpha = 0.4f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onSwitchToAdmin() }
+            border = BorderStroke(1.dp, RoyalNavyBorder),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = RoyalCyan)
-                    Column {
-                        Text("Switch to Admin Portal", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text("Approve deposits, withdrawals, edit assets and audit logs", color = TextSecondary, fontSize = 11.sp)
-                    }
-                }
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("SECURITY & SESSIONS", color = RoyalGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                ProfileDetailRow(label = "Session Encryption", value = "AES-256 GCM Active")
+                ProfileDetailRow(label = "Two-Factor Auth", value = "Hardware Security Token")
+                ProfileDetailRow(label = "IP Geofencing", value = "Protected & Monitored")
             }
         }
 

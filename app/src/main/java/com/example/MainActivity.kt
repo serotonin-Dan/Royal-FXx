@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.royalfx.ui.components.RoyalBottomNavigationBar
 import com.example.royalfx.ui.components.RoyalTopAppBar
-import com.example.royalfx.ui.screens.admin.AdminDashboardScreen
 import com.example.royalfx.ui.screens.auth.ForgotPasswordScreen
 import com.example.royalfx.ui.screens.auth.LoginScreen
 import com.example.royalfx.ui.screens.auth.RegisterScreen
@@ -65,7 +64,6 @@ fun RoyalFxApp(
 ) {
     val currentRoute by viewModel.currentRoute.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
-    val isAdminMode by viewModel.isAdminMode.collectAsState()
     val uiMessage by viewModel.uiMessage.collectAsState()
 
     val wallet by viewModel.userWallet.collectAsState()
@@ -83,15 +81,7 @@ fun RoyalFxApp(
     val userNotifications by viewModel.userNotifications.collectAsState()
     val unreadNotificationsCount by viewModel.unreadNotificationsCount.collectAsState()
     val watchlist by viewModel.watchlist.collectAsState()
-
-    // Admin states
-    val allUsers by viewModel.allUsers.collectAsState()
-    val allDeposits by viewModel.allDeposits.collectAsState()
-    val pendingDeposits by viewModel.pendingDeposits.collectAsState()
-    val allWithdrawals by viewModel.allWithdrawals.collectAsState()
-    val pendingWithdrawals by viewModel.pendingWithdrawals.collectAsState()
-    val allTrades by viewModel.allTrades.collectAsState()
-    val auditLogs by viewModel.auditLogs.collectAsState()
+    val isDemoMode by viewModel.isDemoMode.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -111,7 +101,6 @@ fun RoyalFxApp(
         when (currentRoute) {
             "deposit", "withdraw", "savings", "transactions", "notifications", "profile" -> viewModel.navigateTo("dashboard")
             "login", "register", "forgot_password" -> viewModel.navigateTo("landing")
-            "admin_dashboard" -> viewModel.navigateTo(if (currentUser != null) "dashboard" else "landing")
             else -> viewModel.navigateTo("dashboard")
         }
     }
@@ -127,11 +116,11 @@ fun RoyalFxApp(
         topBar = {
             if (!isPublicRoute) {
                 RoyalTopAppBar(
-                    title = if (isAdminMode) "Royal FX Admin" else "Royal FX",
+                    title = "Royal FX",
                     unreadNotificationsCount = unreadNotificationsCount,
-                    isAdmin = isAdminMode,
+                    isDemoMode = isDemoMode,
+                    onToggleDemoMode = { viewModel.toggleDemoLiveMode() },
                     onNotificationsClick = { viewModel.navigateTo("notifications") },
-                    onAdminToggleClick = { viewModel.toggleAdminMode() },
                     onProfileClick = { viewModel.navigateTo("profile") }
                 )
             }
@@ -163,10 +152,8 @@ fun RoyalFxApp(
                         onLoginClick = { viewModel.navigateTo("login") },
                         onRegisterClick = { viewModel.navigateTo("register") },
                         onLaunchDemo = {
+                            viewModel.setDemoMode(true)
                             if (currentUser != null) viewModel.navigateTo("trading") else viewModel.navigateTo("login")
-                        },
-                        onAdminClick = {
-                            viewModel.toggleAdminMode()
                         }
                     )
 
@@ -195,6 +182,9 @@ fun RoyalFxApp(
                         openPositions = openPositions,
                         investments = userInvestments,
                         recentTransactions = userTransactions,
+                        isDemoMode = isDemoMode,
+                        onToggleDemoMode = { viewModel.toggleDemoLiveMode() },
+                        onResetDemoFunds = { viewModel.resetDemoFunds() },
                         onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
 
@@ -215,7 +205,9 @@ fun RoyalFxApp(
                         openPositions = openPositions,
                         closedTrades = closedTrades,
                         watchlist = watchlist,
-                        initialSymbol = selectedTradingSymbol
+                        initialSymbol = selectedTradingSymbol,
+                        isDemoMode = isDemoMode,
+                        onToggleDemoMode = { viewModel.toggleDemoLiveMode() }
                     )
 
                     "portfolio" -> PortfolioScreen(
@@ -271,23 +263,8 @@ fun RoyalFxApp(
                     "profile" -> ProfileSettingsScreen(
                         user = currentUser,
                         wallet = wallet,
-                        onSwitchToAdmin = { viewModel.toggleAdminMode() },
                         onLogout = { viewModel.logout() },
                         onBack = { viewModel.navigateTo("dashboard") }
-                    )
-
-                    "admin_dashboard" -> AdminDashboardScreen(
-                        viewModel = viewModel,
-                        users = allUsers,
-                        allDeposits = allDeposits,
-                        pendingDeposits = pendingDeposits,
-                        allWithdrawals = allWithdrawals,
-                        pendingWithdrawals = pendingWithdrawals,
-                        trades = allTrades,
-                        assets = allAssets,
-                        savingsPlans = savingsPlans,
-                        auditLogs = auditLogs,
-                        onReturnToUserApp = { viewModel.toggleAdminMode() }
                     )
                 }
             }

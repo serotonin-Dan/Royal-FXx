@@ -83,6 +83,9 @@ fun UserDashboardScreen(
     openPositions: List<TradePositionEntity>,
     investments: List<UserInvestmentEntity>,
     recentTransactions: List<TransactionEntity>,
+    isDemoMode: Boolean = false,
+    onToggleDemoMode: () -> Unit = {},
+    onResetDemoFunds: () -> Unit = {},
     onNavigate: (String) -> Unit
 ) {
     val totalBalance = wallet?.balance ?: 0.0
@@ -123,25 +126,65 @@ fun UserDashboardScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Account ID: ${user?.id ?: "RFX-DEMO"}",
+                        text = "Account ID: ${user?.id ?: "RFX-TRADER"}",
                         color = TextSecondary,
                         fontSize = 11.sp
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(RoyalGold.copy(alpha = 0.15f))
-                        .border(1.dp, RoyalGold.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = "REAL DEMO EXECUTION",
-                        color = RoyalGold,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    if (isDemoMode) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(RoyalNavyCard)
+                                .border(1.dp, RoyalNavyBorder, RoundedCornerShape(20.dp))
+                                .clickable { onResetDemoFunds() }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Refill $10k",
+                                color = RoyalCyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (isDemoMode) RoyalGold.copy(alpha = 0.15f) else RoyalProfitGreen.copy(alpha = 0.15f))
+                            .border(
+                                1.dp,
+                                if (isDemoMode) RoyalGold.copy(alpha = 0.5f) else RoyalProfitGreen.copy(alpha = 0.5f),
+                                RoundedCornerShape(20.dp)
+                            )
+                            .clickable { onToggleDemoMode() }
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .testTag("dashboard_mode_toggle")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isDemoMode) RoyalGold else RoyalProfitGreen)
+                            )
+                            Text(
+                                text = if (isDemoMode) "DEMO ACCOUNT" else "LIVE ACCOUNT",
+                                color = if (isDemoMode) RoyalGold else RoyalProfitGreen,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -165,7 +208,7 @@ fun UserDashboardScreen(
                         .padding(18.dp)
                 ) {
                     Text(
-                        text = "TOTAL PORTFOLIO VALUE",
+                        text = if (isDemoMode) "DEMO PORTFOLIO VALUE" else "LIVE PORTFOLIO VALUE",
                         color = TextSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -213,6 +256,47 @@ fun UserDashboardScreen(
                         SubBalanceItem(label = "Available", value = "$%,.2f".format(availableBalance), color = RoyalProfitGreen)
                         SubBalanceItem(label = "In Trades", value = "$%,.2f".format(tradingMargin), color = RoyalCyan)
                         SubBalanceItem(label = "Invested", value = "$%,.2f".format(lockedInvested), color = RoyalGold)
+                    }
+
+                    if (!isDemoMode && totalBalance == 0.0) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(RoyalGold.copy(alpha = 0.1f))
+                                .border(1.dp, RoyalGold.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                                .padding(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Live Account Balance: $0.00",
+                                        color = RoyalGold,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Deposit capital to trade live, or switch to Demo for $10,000 practice funds.",
+                                        color = TextSecondary,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Button(
+                                    onClick = { onToggleDemoMode() },
+                                    colors = ButtonDefaults.buttonColors(containerColor = RoyalGold),
+                                    shape = RoundedCornerShape(6.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text("Switch to Demo", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
                 }
             }
