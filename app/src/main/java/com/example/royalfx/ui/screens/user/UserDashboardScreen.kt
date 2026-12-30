@@ -189,7 +189,7 @@ fun UserDashboardScreen(
             }
         }
 
-        // --- Main Balance Hero Card ---
+        // --- Exness-Style Accounts Card ---
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
@@ -207,55 +207,162 @@ fun UserDashboardScreen(
                         )
                         .padding(18.dp)
                 ) {
+                    // Header: Account #7192834, Real/Demo badge, MT5 tag, Leverage 1:500
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "#${user?.id?.takeLast(7) ?: "7192834"}",
+                                color = TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            // Real / Demo badge
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(if (isDemoMode) RoyalGold.copy(alpha = 0.2f) else RoyalProfitGreen.copy(alpha = 0.2f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = if (isDemoMode) "Demo" else "Real",
+                                    color = if (isDemoMode) RoyalGold else RoyalProfitGreen,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            // MT5 tag
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(RoyalNavyBorder)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "MT5",
+                                    color = RoyalCyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        // Leverage 1:500 badge
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(RoyalNavyDark)
+                                .border(1.dp, RoyalNavyBorder, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "1:500",
+                                color = TextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
                     Text(
-                        text = if (isDemoMode) "DEMO PORTFOLIO VALUE" else "LIVE PORTFOLIO VALUE",
+                        text = "TOTAL BALANCE",
                         color = TextSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "$%,.2f".format(totalPortfolioValuation),
                         color = TextPrimary,
-                        fontSize = 32.sp,
+                        fontSize = 30.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        // Free Margin readout
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Free Margin: ",
+                                color = TextTertiary,
+                                fontSize = 12.sp
+                            )
+                            Text(
+                                text = "$%,.2f".format(availableBalance),
+                                color = RoyalProfitGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        // Unrealized P/L
                         val isPnlPos = floatingPnl >= 0
-                        Icon(
-                            imageVector = if (isPnlPos) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
-                            contentDescription = null,
-                            tint = if (isPnlPos) RoyalProfitGreen else RoyalLossRed,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Unrealized P/L: %s$%,.2f".format(if (isPnlPos) "+" else "", floatingPnl),
-                            color = if (isPnlPos) RoyalProfitGreen else RoyalLossRed,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (isPnlPos) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
+                                contentDescription = null,
+                                tint = if (isPnlPos) RoyalProfitGreen else RoyalLossRed,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = "%s$%,.2f".format(if (isPnlPos) "+" else "", floatingPnl),
+                                color = if (isPnlPos) RoyalProfitGreen else RoyalLossRed,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Sub-balances breakdown
+                    // Horizontal quick-action chips (Deposit, Withdraw, Trade, Invest)
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(RoyalNavyDark.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        SubBalanceItem(label = "Available", value = "$%,.2f".format(availableBalance), color = RoyalProfitGreen)
-                        SubBalanceItem(label = "In Trades", value = "$%,.2f".format(tradingMargin), color = RoyalCyan)
-                        SubBalanceItem(label = "Invested", value = "$%,.2f".format(lockedInvested), color = RoyalGold)
+                        ExnessQuickChip(
+                            label = "Deposit",
+                            icon = Icons.Default.ArrowDownward,
+                            color = RoyalGold,
+                            onClick = { onNavigate("deposit") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        ExnessQuickChip(
+                            label = "Withdraw",
+                            icon = Icons.Default.ArrowUpward,
+                            color = TextPrimary,
+                            onClick = { onNavigate("withdraw") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        ExnessQuickChip(
+                            label = "Trade",
+                            icon = Icons.Default.CandlestickChart,
+                            color = RoyalCyan,
+                            onClick = { onNavigate("trading") },
+                            modifier = Modifier.weight(1f)
+                        )
+                        ExnessQuickChip(
+                            label = "Invest",
+                            icon = Icons.Default.Savings,
+                            color = RoyalProfitGreen,
+                            onClick = { onNavigate("savings") },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
 
                     if (!isDemoMode && totalBalance == 0.0) {
@@ -299,43 +406,6 @@ fun UserDashboardScreen(
                         }
                     }
                 }
-            }
-        }
-
-        // --- Quick Action Buttons ---
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                QuickActionButton(
-                    icon = Icons.Default.ArrowDownward,
-                    label = "Deposit",
-                    color = RoyalGold,
-                    onClick = { onNavigate("deposit") },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickActionButton(
-                    icon = Icons.Default.ArrowUpward,
-                    label = "Withdraw",
-                    color = TextPrimary,
-                    onClick = { onNavigate("withdraw") },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickActionButton(
-                    icon = Icons.Default.CandlestickChart,
-                    label = "Trade",
-                    color = RoyalCyan,
-                    onClick = { onNavigate("trading") },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickActionButton(
-                    icon = Icons.Default.Savings,
-                    label = "Invest",
-                    color = RoyalProfitGreen,
-                    onClick = { onNavigate("savings") },
-                    modifier = Modifier.weight(1f)
-                )
             }
         }
 
@@ -605,39 +675,48 @@ fun SubBalanceItem(label: String, value: String, color: Color) {
 }
 
 @Composable
-fun QuickActionButton(
-    icon: ImageVector,
+fun ExnessQuickChip(
     label: String,
+    icon: ImageVector,
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, RoyalNavyBorder),
+    Box(
         modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(RoyalNavyCard)
+            .border(1.dp, RoyalNavyBorder, RoundedCornerShape(8.dp))
             .clickable { onClick() }
-            .testTag("quick_action_${label.lowercase()}")
+            .padding(vertical = 10.dp, horizontal = 6.dp)
+            .testTag("quick_action_${label.lowercase()}"),
+        contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(28.dp)
                     .clip(CircleShape)
                     .background(color.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(imageVector = icon, contentDescription = label, tint = color, modifier = Modifier.size(18.dp))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = color,
+                    modifier = Modifier.size(16.dp)
+                )
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(text = label, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = label,
+                color = TextPrimary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

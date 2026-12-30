@@ -213,6 +213,7 @@ fun RoyalFxApp(
                     "portfolio" -> PortfolioScreen(
                         wallet = wallet,
                         openPositions = openPositions,
+                        closedTrades = closedTrades,
                         investments = userInvestments,
                         assets = allAssets,
                         onNavigateToTrading = { viewModel.navigateTo("trading") },

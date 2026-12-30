@@ -34,8 +34,16 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,11 +74,13 @@ import com.example.ui.theme.TextTertiary
 fun PortfolioScreen(
     wallet: WalletEntity?,
     openPositions: List<TradePositionEntity>,
+    closedTrades: List<TradePositionEntity> = emptyList(),
     investments: List<UserInvestmentEntity>,
     assets: List<AssetEntity>,
     onNavigateToTrading: () -> Unit,
     onNavigateToSavings: () -> Unit
 ) {
+    var selectedOrdersTab by remember { mutableIntStateOf(0) } // 0: Open Positions, 1: Pending Orders, 2: Closed History
     val totalBalance = wallet?.balance ?: 0.0
     val availableCash = wallet?.availableBalance ?: 0.0
     val lockedSavings = wallet?.lockedBalance ?: 0.0
@@ -201,7 +211,7 @@ fun PortfolioScreen(
             }
         }
 
-        // --- Active Trading Exposure ---
+        // --- Orders & Positions Header with Sub-Tabs (Exness Orders Parity) ---
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -209,7 +219,7 @@ fun PortfolioScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "ACTIVE TRADING EXPOSURE (${openPositions.size})",
+                    text = "ORDERS & POSITIONS",
                     color = TextSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -225,63 +235,252 @@ fun PortfolioScreen(
             }
         }
 
-        if (openPositions.isEmpty()) {
-            item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "No open positions. Use the terminal to open leveraged trades.",
-                        color = TextSecondary,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(14.dp)
+        val pendingOrders = openPositions.filter { it.status == "PENDING" }
+        val activePositions = openPositions.filter { it.status == "OPEN" }
+
+        item {
+            TabRow(
+                selectedTabIndex = selectedOrdersTab,
+                containerColor = RoyalNavyCard,
+                contentColor = RoyalGold,
+                indicator = { tabPositions ->
+                    TabRowDefaults.SecondaryIndicator(
+                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedOrdersTab]),
+                        color = RoyalGold
                     )
                 }
+            ) {
+                Tab(
+                    selected = selectedOrdersTab == 0,
+                    onClick = { selectedOrdersTab = 0 },
+                    text = {
+                        Text(
+                            text = "Open Positions (${activePositions.size})",
+                            fontSize = 11.sp,
+                            fontWeight = if (selectedOrdersTab == 0) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                )
+                Tab(
+                    selected = selectedOrdersTab == 1,
+                    onClick = { selectedOrdersTab = 1 },
+                    text = {
+                        Text(
+                            text = "Pending Orders (${pendingOrders.size})",
+                            fontSize = 11.sp,
+                            fontWeight = if (selectedOrdersTab == 1) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                )
+                Tab(
+                    selected = selectedOrdersTab == 2,
+                    onClick = { selectedOrdersTab = 2 },
+                    text = {
+                        Text(
+                            text = "Closed History (${closedTrades.size})",
+                            fontSize = 11.sp,
+                            fontWeight = if (selectedOrdersTab == 2) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                )
             }
-        } else {
-            items(openPositions) { pos ->
-                val asset = assets.find { it.symbol == pos.symbol }
-                val currentPrice = asset?.price ?: pos.currentPrice
-                val diff = if (pos.type == "BUY") currentPrice - pos.entryPrice else pos.entryPrice - currentPrice
-                val pnl = (diff / pos.entryPrice) * pos.marginUsed * pos.leverage
-                val isProfit = pnl >= 0
+        }
 
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, RoyalNavyBorder),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(pos.symbol, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                RoyalTag(text = pos.type, color = if (pos.type == "BUY") RoyalProfitGreen else RoyalLossRed)
-                            }
+        when (selectedOrdersTab) {
+            0 -> { // Open Positions
+                if (activePositions.isEmpty()) {
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(
-                                text = "Margin: $%.2f • Size: ${pos.lotSize} lots".format(pos.marginUsed),
+                                text = "No open positions. Use the terminal to open leveraged trades.",
                                 color = TextSecondary,
-                                fontSize = 11.sp
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(14.dp)
                             )
                         }
+                    }
+                } else {
+                    items(activePositions) { pos ->
+                        val asset = assets.find { it.symbol == pos.symbol }
+                        val currentPrice = asset?.price ?: pos.currentPrice
+                        val diff = if (pos.type == "BUY") currentPrice - pos.entryPrice else pos.entryPrice - currentPrice
+                        val pnl = (diff / pos.entryPrice) * pos.marginUsed * pos.leverage
+                        val isProfit = pnl >= 0
 
-                        Column(horizontalAlignment = Alignment.End) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, RoyalNavyBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(pos.symbol, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        RoyalTag(text = pos.type, color = if (pos.type == "BUY") RoyalProfitGreen else RoyalLossRed)
+                                    }
+                                    Text(
+                                        text = "Margin: $%.2f • Size: ${pos.lotSize} lots • ${pos.leverage}x".format(pos.marginUsed),
+                                        color = TextSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                    Text(
+                                        text = "Entry: $%.4f • Current: $%.4f".format(pos.entryPrice, currentPrice),
+                                        color = TextTertiary,
+                                        fontSize = 10.sp
+                                    )
+                                }
+
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = "%s$%.2f".format(if (isProfit) "+" else "", pnl),
+                                        color = if (isProfit) RoyalProfitGreen else RoyalLossRed,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    )
+                                    Text("Unrealized", color = TextTertiary, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            1 -> { // Pending Orders
+                if (pendingOrders.isEmpty()) {
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(
-                                text = "%s$%.2f".format(if (isProfit) "+" else "", pnl),
-                                color = if (isProfit) RoyalProfitGreen else RoyalLossRed,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
+                                text = "No pending limit or stop orders waiting for execution.",
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(14.dp)
                             )
-                            Text("Unrealized", color = TextTertiary, fontSize = 10.sp)
+                        }
+                    }
+                } else {
+                    items(pendingOrders) { order ->
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, RoyalNavyBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(order.symbol, color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        RoyalTag(text = "PENDING ${order.type}", color = RoyalGold)
+                                    }
+                                    Text(
+                                        text = "Trigger Price: $%.4f • Size: ${order.lotSize} lots".format(order.entryPrice),
+                                        color = TextSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                }
+
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = "Active Trigger",
+                                        color = RoyalGold,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    )
+                                    Text(
+                                        text = "Leverage ${order.leverage}x",
+                                        color = TextTertiary,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            2 -> { // Closed History
+                if (closedTrades.isEmpty()) {
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "No closed trade history recorded yet.",
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
+                } else {
+                    items(closedTrades) { trade ->
+                        val isProfit = (trade.pnl ?: 0.0) >= 0
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = RoyalNavyCard),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, RoyalNavyBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(trade.symbol, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        RoyalTag(
+                                            text = trade.type,
+                                            color = if (trade.type == "BUY") RoyalProfitGreen else RoyalLossRed
+                                        )
+                                    }
+                                    Text(
+                                        text = "Entry: $%.4f → Exit: $%.4f".format(trade.entryPrice, trade.exitPrice ?: trade.currentPrice),
+                                        color = TextSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                    Text(
+                                        text = "${trade.lotSize} lots • ${trade.leverage}x",
+                                        color = TextTertiary,
+                                        fontSize = 10.sp
+                                    )
+                                }
+
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = "%s$%.2f".format(if (isProfit) "+" else "", trade.pnl ?: 0.0),
+                                        color = if (isProfit) RoyalProfitGreen else RoyalLossRed,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text("Realized P/L", color = TextTertiary, fontSize = 10.sp)
+                                }
+                            }
                         }
                     }
                 }

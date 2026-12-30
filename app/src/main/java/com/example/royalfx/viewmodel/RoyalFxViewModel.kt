@@ -47,10 +47,9 @@ class RoyalFxViewModel(application: Application) : AndroidViewModel(application)
 
         viewModelScope.launch(Dispatchers.IO) {
             repository.ensureDatabaseSeeded()
-            // By default log into the realistic demo account so the user can explore immediately
-            val demoUser = repository.getUser("user_demo_01")
-            _currentUser.value = demoUser
-            _isDemoMode.value = demoUser?.isDemoAccount == true
+            // Keep user logged out on startup so user chooses to login or register explicitly
+            _currentUser.value = null
+            _isDemoMode.value = false
 
             // Start live market price ticker loop
             startMarketPriceTicker()

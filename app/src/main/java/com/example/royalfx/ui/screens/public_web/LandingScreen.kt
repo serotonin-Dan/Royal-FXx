@@ -436,7 +436,7 @@ fun LandingScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 FaqAccordionItem(
                     question = "How can administrators manage platform operations?",
-                    answer = "The platform includes a dedicated Admin Portal for approving/rejecting deposits and withdrawals, adjusting asset spreads, managing savings plans, inspecting user accounts, and monitoring the activity audit log."
+                    answer = "Royal FX platform operations, treasury liquidity clearance, and compliance auditing are managed through an isolated external web portal (https://admin.royalfx.com), entirely separated from the client mobile terminal."
                 )
             }
         }

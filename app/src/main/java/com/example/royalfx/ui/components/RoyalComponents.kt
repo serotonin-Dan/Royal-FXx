@@ -330,11 +330,11 @@ fun RoyalBottomNavigationBar(
     modifier: Modifier = Modifier
 ) {
     val items = listOf(
-        Triple("dashboard", "Dashboard", Icons.Default.Dashboard),
-        Triple("markets", "Markets", Icons.Default.ShowChart),
-        Triple("trading", "Trade", Icons.Default.CandlestickChart),
-        Triple("portfolio", "Portfolio", Icons.Default.PieChart),
-        Triple("wallet", "Wallet", Icons.Default.Wallet)
+        Triple("dashboard", "Accounts", Icons.Default.Dashboard),
+        Triple("markets", "Trade", Icons.Default.ShowChart),
+        Triple("trading", "Terminal", Icons.Default.CandlestickChart),
+        Triple("portfolio", "Orders", Icons.Default.PieChart),
+        Triple("wallet", "Profile", Icons.Default.Person)
     )
 
     NavigationBar(

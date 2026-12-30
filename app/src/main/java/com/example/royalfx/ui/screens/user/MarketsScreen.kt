@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -170,87 +171,146 @@ fun MarketsScreen(
                             .clickable { onSelectAssetForTrading(asset.symbol) }
                             .testTag("market_row_${asset.symbol.replace("/", "_")}")
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // Left: Star + Symbol + Name + Tag
+                        Column(modifier = Modifier.padding(12.dp)) {
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                IconButton(
-                                    onClick = { onToggleWatchlist(asset.symbol) },
-                                    modifier = Modifier.size(24.dp)
+                                // Left: Star + Symbol + Name + Category Tag
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = if (isStarred) Icons.Default.Star else Icons.Default.StarBorder,
-                                        contentDescription = "Star",
-                                        tint = if (isStarred) RoyalGold else TextTertiary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    IconButton(
+                                        onClick = { onToggleWatchlist(asset.symbol) },
+                                        modifier = Modifier.size(24.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isStarred) Icons.Default.Star else Icons.Default.StarBorder,
+                                            contentDescription = "Star",
+                                            tint = if (isStarred) RoyalGold else TextTertiary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+
+                                    Column {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = asset.symbol,
+                                                color = TextPrimary,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            RoyalTag(text = asset.category, color = RoyalCyan)
+                                        }
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = asset.name,
+                                            color = TextSecondary,
+                                            fontSize = 11.sp,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
 
-                                Column {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = asset.symbol,
-                                            color = TextPrimary,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        RoyalTag(text = asset.category, color = RoyalCyan)
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                // 24h Change percentage
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = if (isPositive) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
+                                        contentDescription = null,
+                                        tint = if (isPositive) RoyalProfitGreen else RoyalLossRed,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(2.dp))
                                     Text(
-                                        text = "${asset.name} • Spr: ${asset.spreadPips}",
-                                        color = TextSecondary,
-                                        fontSize = 11.sp,
-                                        maxLines = 1
+                                        text = "%s%.2f%%".format(if (isPositive) "+" else "", asset.changePercent24h),
+                                        color = if (isPositive) RoyalProfitGreen else RoyalLossRed,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
 
-                            // Right: Price + 24h Change + Trade Action
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            // Exness Trade Watchlist Live Bid/Ask Buttons + Pip Spread Readout
+                            val halfSpread = (asset.spreadPips * 0.0001) / 2.0
+                            val bidPrice = (asset.price - halfSpread).coerceAtLeast(0.0001)
+                            val askPrice = asset.price + halfSpread
+
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = "$%.4f".format(asset.price),
-                                        color = TextPrimary,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = if (isPositive) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
-                                            contentDescription = null,
-                                            tint = if (isPositive) RoyalProfitGreen else RoyalLossRed,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(2.dp))
+                                // Sell / Bid Button
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(RoyalLossRed.copy(alpha = 0.15f))
+                                        .border(1.dp, RoyalLossRed.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                        .clickable { onSelectAssetForTrading(asset.symbol) }
+                                        .padding(vertical = 8.dp, horizontal = 10.dp)
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                                        Text(text = "SELL", color = RoyalLossRed, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = "%s%.2f%%".format(if (isPositive) "+" else "", asset.changePercent24h),
-                                            color = if (isPositive) RoyalProfitGreen else RoyalLossRed,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold
+                                            text = "%.5f".format(bidPrice),
+                                            color = TextPrimary,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold
                                         )
                                     }
                                 }
 
-                                Button(
-                                    onClick = { onSelectAssetForTrading(asset.symbol) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = RoyalGold),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                // Pip Spread Readout pill
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(RoyalNavyDark)
+                                        .border(1.dp, RoyalNavyBorder, RoundedCornerShape(6.dp))
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text("Trade", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = "${asset.spreadPips.toInt()} pips",
+                                            color = RoyalGold,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Spread",
+                                            color = TextTertiary,
+                                            fontSize = 8.sp
+                                        )
+                                    }
+                                }
+
+                                // Buy / Ask Button
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(RoyalProfitGreen.copy(alpha = 0.15f))
+                                        .border(1.dp, RoyalProfitGreen.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                        .clickable { onSelectAssetForTrading(asset.symbol) }
+                                        .padding(vertical = 8.dp, horizontal = 10.dp)
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                                        Text(text = "BUY", color = RoyalProfitGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "%.5f".format(askPrice),
+                                            color = TextPrimary,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                         }

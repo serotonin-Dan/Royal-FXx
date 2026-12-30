@@ -72,8 +72,8 @@ fun LoginScreen(
     onNavigateToForgotPassword: () -> Unit,
     onBackToLanding: () -> Unit
 ) {
-    var email by remember { mutableStateOf("alex.morgan@royalfx.com") }
-    var password by remember { mutableStateOf("password123") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
@@ -233,9 +233,9 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Quick Demo Logins for effortless demonstration
+        // Demo Login Option
         Text(
-            text = "FAST DEMO LOGIN",
+            text = "DEMO EXPLORATION",
             color = TextSecondary,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
@@ -244,39 +244,19 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        OutlinedButton(
+            onClick = {
+                email = "alex.morgan@royalfx.com"
+                password = "password123"
+                viewModel.login(email, password, {}, { errorMessage = it })
+            },
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, RoyalGold.copy(alpha = 0.5f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("quick_login_trader")
         ) {
-            OutlinedButton(
-                onClick = {
-                    email = "alex.morgan@royalfx.com"
-                    password = "password123"
-                    viewModel.login(email, password, {}, { errorMessage = it })
-                },
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, RoyalGold.copy(alpha = 0.5f)),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("quick_login_trader")
-            ) {
-                Text("Trader Demo", color = RoyalGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
-
-            OutlinedButton(
-                onClick = {
-                    email = "admin@royalfx.com"
-                    password = "admin123"
-                    viewModel.login(email, password, {}, { errorMessage = it })
-                },
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, RoyalCyan.copy(alpha = 0.5f)),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("quick_login_admin")
-            ) {
-                Text("Admin Portal", color = RoyalCyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
+            Text("Login to Sample Trader Account", color = RoyalGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
